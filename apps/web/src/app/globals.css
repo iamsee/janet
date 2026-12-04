@@ -1,0 +1,221 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  /* 暖石墨 ramp（世界：纸与墨 + 台灯暖光） */
+  --bg-canvas: #0e0f11;
+  --bg-deep: #141518;
+  --bg-panel: #17191c;
+  --bg-card: #1a1c1f;
+  /* 悬停 / 激活行 / 输入框：比卡片再亮一档，暗色层级只靠这一档 */
+  --bg-raised: #24262a;
+  --line: rgba(255, 255, 255, 0.07);
+  --line-strong: rgba(255, 255, 255, 0.12);
+  /* 文本三级 */
+  --text-1: #edeae3;
+  --text-2: #a8a49c;
+  --text-3: #6e6a63;
+  /* 唯一重点色：批注朱砂 */
+  --accent: #c8553d;
+  --accent-ink: #e39a88;
+  --status: #4c8c6b;
+  /* 第三态：星标/提醒的金黄（只在 fill/text 上做标记，不用于大面积底色） */
+  --warn: #fdaa09;
+  /* 兼容旧变量名 */
+  --sub-primary: #edeae3;
+  --sub-secondary: #a8a49c;
+  --accent-green: #4c8c6b;
+  --accent-blue: #c8553d;
+  --accent-gold: #c8553d;
+  --dict-emerald: #141518;
+  /* 滚动条（亮色下压深，避免浅底上看不见） */
+  --scrollbar-thumb: rgba(148, 163, 184, 0.25);
+  --scrollbar-thumb-hover: rgba(148, 163, 184, 0.45);
+}
+
+/*
+ * 亮色主题：同一套变量名、另一套值（暖纸感，与朱砂 accent 同族）。
+ * 选择器与 :root 同特异性且写在后面 → 挂 data-theme="light" 时整体覆盖。
+ * @theme inline 的映射保持不变，组件侧只管 bg-canvas / text-ink 等 token 名。
+ */
+[data-theme="light"] {
+  color-scheme: light;
+  --bg-canvas: #f6f4f1;
+  --bg-deep: #efece8;
+  --bg-panel: #ffffff;
+  --bg-card: #ffffff;
+  --bg-raised: #eae5de;
+  --line: rgba(24, 20, 16, 0.10);
+  --line-strong: rgba(24, 20, 16, 0.18);
+  --text-1: #1b1917;
+  --text-2: #5b5651;
+  --text-3: #8b857e;
+  --accent: #b8492f;
+  --accent-ink: #8f3520;
+  --status: #3f7d5c;
+  --warn: #a86f00;
+  /* 兼容旧变量名：跟随亮色文本/状态色 */
+  --sub-primary: #1b1917;
+  --sub-secondary: #5b5651;
+  --accent-green: #3f7d5c;
+  --accent-blue: #b8492f;
+  --accent-gold: #b8492f;
+  --dict-emerald: #efece8;
+  --scrollbar-thumb: rgba(24, 20, 16, 0.18);
+  --scrollbar-thumb-hover: rgba(24, 20, 16, 0.32);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/*
+ * 安全区（刘海/状态栏）只由页面最顶部的吸顶栏承担：
+ * html/body 双份 padding 会在 WebView(viewport-fit=cover) 下叠加成一块顶部空白，
+ * 并把未滚动时的 sticky 顶栏整体下推。这里统一用 .safe-top 交给各页顶栏。
+ */
+.safe-top {
+  /* 桌面/无刘海设备保留基础 8px；刘海设备取两者较大值。
+     注意：不能用纯 env()，它会把 py-2 的上内边距覆盖成 0，导致标题贴顶。 */
+  padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
+}
+
+/* 运行在 isvbytes 客户端壳内时，壳的原生工具条已占用状态栏，页面不得再留白 */
+/* 播放页顶栏：只留刘海安全区，不再额外加 8px。桌面恒为 0，
+   与右侧字幕面板标题栏（h-12）严格等高，避免左右两条分隔线错位。 */
+.safe-top.player-topbar {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+html.isvbytes-shell .safe-top {
+  padding-top: 0 !important;
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-1);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  margin: 0;
+  padding: 0;
+}
+
+/*
+ * UI 基础层 token 映射：只把既有变量接到 Tailwind 主题命名空间上，
+ * 供 src/components/ui/** 使用；不新增配色、不改变既有变量值。
+ */
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-deep: var(--bg-deep);
+  --color-panel: var(--bg-panel);
+  --color-surface: var(--bg-card);
+  --color-raised: var(--bg-raised);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--text-1);
+  --color-ink-2: var(--text-2);
+  --color-ink-3: var(--text-3);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-ok: var(--status);
+  --color-warn: var(--warn);
+
+  /* 4px 栅格下的三档圆角 */
+  --radius-control: 8px;
+  --radius-panel: 12px;
+  --radius-sheet: 16px;
+}
+
+/* 滚动条：颜色跟主题走（token 在 :root / [data-theme="light"] 里各自定义） */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+/*
+ * 屏外渲染优化工具类：长列表的卡片容器加上后，浏览器跳过屏外元素的布局与绘制，
+ * 滚动接近时才按真实尺寸重算。contain-intrinsic-size 只是占位高度估值
+ * （宽 auto / 高 120px ≈ 一张卡片），不影响实际排版结果。
+ * 仅作工具类，默认不施加到任何组件；不要加在带 sticky/fixed 子节点的容器上。
+ */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 120px;
+}
+
+/*
+ * 列表卡片：屏外不参与布局/绘制，滚回来再算，实测能显著降低长列表滚动时的
+ * 主线程压力。用 `auto <length>` 记住上次实测高度，避免「滚动条乱跳」。
+ */
+.cv-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
+}
+
+/* 移动端底部导航占位：只有列表类页面（body.has-tabbar）需要给内容留出高度 */
+@media (max-width: 767px) {
+  body.has-tabbar main {
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* 动效降级：系统开启「减少动态效果」时，所有过渡/动画立即完成，不做位移 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* 社区卡片入场与投票反馈：只做位移/缩放，时长在 200–320ms，受 reduced-motion 全局降级保护 */
+@keyframes community-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes community-vote-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.14); }
+  100% { transform: scale(1); }
+}
+.community-rise { animation: community-rise 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* 生词飘卡：从右下往右上飘（位移 + 轻微缩放），退场更快，受 reduced-motion 全局降级保护 */
+@keyframes word-pop-in {
+  0% { opacity: 0; transform: translate3d(16px, 22px, 0) scale(0.94); }
+  62% { opacity: 1; transform: translate3d(0, -2px, 0) scale(1.01); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes word-pop-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.98); }
+}
+.word-pop-in { animation: word-pop-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.word-pop-out { animation: word-pop-out 160ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+.community-vote-pop { animation: community-vote-pop 220ms cubic-bezier(0.22, 1, 0.36, 1); }

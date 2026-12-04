@@ -1,0 +1,8 @@
+/*
+ * 离线包样式入口：直接用主站同一份 globals.css（同一套 token、主题、组件类）。
+ * @source 让 Tailwind 扫描主站源码，离线包用到的类不会被裁掉。
+ */
+@import "../../src/app/globals.css";
+
+@source "../../src";
+@source "./";

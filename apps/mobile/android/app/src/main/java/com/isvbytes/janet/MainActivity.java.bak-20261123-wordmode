@@ -1,0 +1,155 @@
+package com.isvbytes.polly;
+
+import android.Manifest;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.webkit.WebView;
+import android.widget.Toast;
+
+import androidx.activity.OnBackPressedCallback;
+import androidx.appcompat.app.AlertDialog;
+
+import com.getcapacitor.BridgeActivity;
+
+import org.json.JSONObject;
+
+public class MainActivity extends BridgeActivity {
+    /** 首页再按一次退出的时间窗 */
+    private static final long EXIT_PRESS_WINDOW_MS = 2000L;
+
+    /**
+     * 询问 Web 层是否消费本次返回（关闭弹层 / 抽屉 / 选集等）。
+     * 同步返回布尔值，HTTP 那次网络请求不受影响。
+     */
+    private static final String JS_BACK_PROBE =
+            "(function(){try{return !!(window.__pollyBack&&window.__pollyBack());}catch(e){return false;}})()";
+
+    private long lastBackPressAt = 0L;
+    /** 手势/按键可能重复派发，250ms 内只处理一次 */
+    private long lastDispatchAt = 0L;
+
+    private final OnBackPressedCallback backCallback = new OnBackPressedCallback(true) {
+        @Override
+        public void handleOnBackPressed() {
+            handlePollyBack();
+        }
+    };
+
+    public MainActivity() {
+        registerPlugin(PollyOfflinePlugin.class);
+        registerPlugin(PollyUpdatePlugin.class);
+    }
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        // Android 13+ 手势返回 / 三键导航统一走 OnBackPressedDispatcher
+        getOnBackPressedDispatcher().addCallback(this, backCallback);
+        // Android 13+ 预测性返回（手势导航走这条）：显式注册，避免壳层未桥接时手势落到系统默认行为
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            try {
+                getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                        android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                        this::handlePollyBack);
+            } catch (Exception ignored) {
+            }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1001);
+        }
+        // 启动后延迟自动检查新版本，避免与首屏加载抢资源
+        findViewById(android.R.id.content).postDelayed(this::autoCheckUpdate, 4000);
+    }
+
+    /** 老系统 / 三键导航的兜底路径 */
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        handlePollyBack();
+    }
+
+    /**
+     * 返回手势的三级处理（与主流 App 一致）：
+     *   1. 有弹层 → 关闭弹层
+     *   2. WebView 有历史 → 后退一页（详情播放页 → 媒体库列表）
+     *   3. 已在首屏 → 首次提示"再按一次退出"，2 秒内再按才真正退出
+     */
+    private void handlePollyBack() {
+        long dispatchNow = SystemClock.elapsedRealtime();
+        if (dispatchNow - lastDispatchAt < 250L) return;
+        lastDispatchAt = dispatchNow;
+
+        final WebView web = (bridge != null) ? bridge.getWebView() : null;
+        if (web == null) {
+            handleRootBack();
+            return;
+        }
+        try {
+            web.evaluateJavascript(JS_BACK_PROBE, value -> {
+                if (isJsTrue(value)) return;
+                try {
+                    if (web.canGoBack()) {
+                        web.goBack();
+                        return;
+                    }
+                } catch (Exception ignored) {
+                }
+                handleRootBack();
+            });
+        } catch (Exception e) {
+            handleRootBack();
+        }
+    }
+
+    private boolean isJsTrue(String value) {
+        if (value == null) return false;
+        String v = value.trim();
+        return "true".equals(v) || "\"true\"".equals(v);
+    }
+
+    private void handleRootBack() {
+        long now = SystemClock.elapsedRealtime();
+        if (lastBackPressAt > 0 && now - lastBackPressAt <= EXIT_PRESS_WINDOW_MS) {
+            lastBackPressAt = 0L;
+            // 二次确认：真正退出应用
+            finishAffinity();
+            return;
+        }
+        lastBackPressAt = now;
+        Toast.makeText(this, R.string.back_to_exit_hint, Toast.LENGTH_SHORT).show();
+    }
+
+    private void autoCheckUpdate() {
+        // 网络检查必须放后台线程，弹窗回 UI 线程
+        new Thread(() -> {
+            try {
+                final JSONObject manifest = UpdateChecker.fetchManifest();
+                if (!UpdateChecker.isNewer(manifest, this)) return;
+                runOnUiThread(() -> {
+                    try {
+                        new AlertDialog.Builder(this)
+                                .setTitle("发现新版本")
+                                .setMessage(UpdateChecker.buildSummary(this, manifest))
+                                .setPositiveButton("立即更新", (d, w) -> {
+                                    Intent i = new Intent(this, UpdateService.class);
+                                    i.putExtra(UpdateService.EXTRA_URL, manifest.optString("downloadUrl", ""));
+                                    try {
+                                        startForegroundService(i);
+                                    } catch (Exception ignored) {
+                                    }
+                                })
+                                .setNegativeButton("稍后", null)
+                                .show();
+                    } catch (Exception ignored) {
+                    }
+                });
+            } catch (Exception ignored) {
+                // 无网或清单不可达时静默跳过
+            }
+        }).start();
+    }
+}

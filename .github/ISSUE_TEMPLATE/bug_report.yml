@@ -1,0 +1,70 @@
+name: Bug report
+description: 报告一个可复现的问题
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        安全漏洞请走 SECURITY.md，不要在这里公开。
+        提问前先看 docs/ 与已有 issue。
+  - type: input
+    id: version
+    attributes:
+      label: 版本 / commit
+      placeholder: v0.1.0 或 commit sha
+    validations:
+      required: true
+  - type: dropdown
+    id: deploy
+    attributes:
+      label: 部署方式
+      options:
+        - Docker Compose
+        - 本地 npm run dev
+        - 本地 npm run build && npm start
+        - Android App
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 把 foo.mp4 放进 library/10-video/single/
+        2. 点「资源来源 → 扫描入库」
+        3. 打开播放页
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果
+      description: 有报错请贴原文（脱敏后的）
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: 环境
+      placeholder: |
+        OS: Ubuntu 24.04
+        Node: 24.14
+        PostgreSQL: 16
+        STORAGE_DRIVER: local
+        AUTH_MODE: local
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 自查
+      options:
+        - label: 已搜索过已有 issue
+          required: true
+        - label: 已确认不是自己的配置问题（贴了脱敏的环境）
+          required: true

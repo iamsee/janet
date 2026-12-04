@@ -1,0 +1,13 @@
+node_modules
+build/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+keystore.properties
+*.jks
+*.keystore
+
+# cap sync 生成物
+android/app/src/main/assets/
+www/offline-app/

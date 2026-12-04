@@ -1,0 +1,201 @@
+package com.isvbytes.polly;
+
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+
+import com.getcapacitor.JSArray;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.File;
+
+@CapacitorPlugin(name = "PollyOffline")
+public class PollyOfflinePlugin extends Plugin {
+    private boolean receiverRegistered = false;
+    private final BroadcastReceiver progressReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            JSObject data = new JSObject();
+            data.put("mediaId", intent.getStringExtra(OfflineConfig.EXTRA_MEDIA_ID));
+            data.put("status", intent.getStringExtra("status"));
+            data.put("progress", intent.getIntExtra("progress", 0));
+            notifyListeners(OfflineConfig.PROGRESS_EVENT, data);
+        }
+    };
+
+    @Override
+    public void load() {
+        if (!receiverRegistered && getActivity() != null) {
+            try {
+                getActivity().registerReceiver(progressReceiver,
+                        new IntentFilter(OfflineConfig.ACTION_PROGRESS));
+                receiverRegistered = true;
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    @Override
+    public void handleOnDestroy() {
+        if (receiverRegistered && getActivity() != null) {
+            try { getActivity().unregisterReceiver(progressReceiver); } catch (Exception ignored) {}
+            receiverRegistered = false;
+        }
+        super.handleOnDestroy();
+    }
+
+    @PluginMethod
+    public void listRemote(PluginCall call) {
+        new Thread(() -> {
+            try {
+                String body = OfflineHttp.get(OfflineConfig.BASE_URL + "/api/media");
+                JSONObject root = new JSONObject(body);
+                JSONArray items = root.optJSONArray("items");
+                JSArray out = new JSArray(items == null ? "[]" : items.toString());
+                JSObject res = new JSObject();
+                res.put("items", out);
+                getActivity().runOnUiThread(() -> call.resolve(res));
+            } catch (Exception e) {
+                String msg = "读取在线资源失败: " + (e.getMessage() == null ? "未知错误" : e.getMessage());
+                getActivity().runOnUiThread(() -> call.reject(msg));
+            }
+        }).start();
+    }
+
+    @PluginMethod
+    public void listOffline(PluginCall call) {
+        try {
+            JSArray arr = new JSArray(OfflineStore.list(getContext()).toString());
+            JSObject res = new JSObject();
+            res.put("items", arr);
+            call.resolve(res);
+        } catch (Exception e) {
+            call.reject("读取离线资源失败", e);
+        }
+    }
+
+    @PluginMethod
+    public void download(PluginCall call) {
+        String id = call.getString("mediaId");
+        if (id == null || id.isEmpty()) {
+            call.reject("缺少 mediaId");
+            return;
+        }
+        Context ctx = getContext();
+        Intent i = new Intent(ctx, OfflineDownloadService.class);
+        i.putExtra(OfflineConfig.EXTRA_MEDIA_ID, id);
+        i.putExtra(OfflineConfig.EXTRA_TITLE, call.getString("title", id));
+        i.putExtra(OfflineConfig.EXTRA_SERIES, call.getString("series", ""));
+        i.putExtra(OfflineConfig.EXTRA_SIZE, call.getLong("sizeBytes", 0L));
+        i.putExtra(OfflineConfig.EXTRA_HAS_SUB, call.getBoolean("hasSubtitle", false));
+        android.util.Log.i("POLLY_DBG", "download() calling startForegroundService for " + id);
+        try {
+            ctx.startForegroundService(i);
+            android.util.Log.i("POLLY_DBG", "startForegroundService accepted");
+        } catch (Throwable t) {
+            android.util.Log.w("POLLY_DBG", "startForegroundService threw", t);
+            call.reject("启动下载服务失败: " + t);
+            return;
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void cancel(PluginCall call) {
+        String id = call.getString("mediaId");
+        if (id == null) {
+            call.reject("缺少 mediaId");
+            return;
+        }
+        Intent i = new Intent(getContext(), OfflineDownloadService.class);
+        i.putExtra(OfflineConfig.EXTRA_ACTION, OfflineConfig.ACTION_CANCEL);
+        i.putExtra(OfflineConfig.EXTRA_MEDIA_ID, id);
+        getContext().startService(i);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void remove(PluginCall call) {
+        String id = call.getString("mediaId");
+        if (id == null) {
+            call.reject("缺少 mediaId");
+            return;
+        }
+        OfflineStore.remove(getContext(), id);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void getSubtitles(PluginCall call) {
+        String id = call.getString("mediaId");
+        if (id == null) {
+            call.reject("缺少 mediaId");
+            return;
+        }
+        String json = OfflineStore.readFile(OfflineStore.subtitleFile(getContext(), id));
+        JSObject res = new JSObject();
+        res.put("json", json == null ? "" : json);
+        call.resolve(res);
+    }
+
+    @PluginMethod
+    public void getRemoteSubtitles(PluginCall call) {
+        String id = call.getString("mediaId");
+        if (id == null) {
+            call.reject("缺少 mediaId");
+            return;
+        }
+        new Thread(() -> {
+            try {
+                String body = OfflineHttp.get(OfflineConfig.BASE_URL + "/api/media/" + id + "/subtitles");
+                JSObject res = new JSObject();
+                res.put("json", body);
+                getActivity().runOnUiThread(() -> call.resolve(res));
+            } catch (Exception e) {
+                JSObject res = new JSObject();
+                res.put("json", "");
+                getActivity().runOnUiThread(() -> call.resolve(res));
+            }
+        }).start();
+    }
+
+    @PluginMethod
+    public void getVideoPath(PluginCall call) {
+        String id = call.getString("mediaId");
+        if (id == null) {
+            call.reject("缺少 mediaId");
+            return;
+        }
+        File video = OfflineStore.videoFile(getContext(), id);
+        JSObject res = new JSObject();
+        res.put("path", video.exists() ? video.getAbsolutePath() : "");
+        call.resolve(res);
+    }
+
+    @PluginMethod
+    public void saveProgress(PluginCall call) {
+        String id = call.getString("mediaId");
+        if (id == null) {
+            call.reject("缺少 mediaId");
+            return;
+        }
+        JSONObject ch = new JSONObject();
+        try {
+            if (call.hasOption("positionMs")) ch.put("positionMs", call.getLong("positionMs", 0L));
+            if (call.hasOption("subtitleOffsetMs")) ch.put("subtitleOffsetMs", call.getLong("subtitleOffsetMs", 0L));
+            if (call.hasOption("subtitleEnabled")) ch.put("subtitleEnabled", call.getBoolean("subtitleEnabled", true));
+            if (call.hasOption("speed")) ch.put("speed", call.getDouble("speed", 1.0));
+        } catch (Exception ignored) {
+        }
+        OfflineStore.update(getContext(), id, ch);
+        call.resolve();
+    }
+}

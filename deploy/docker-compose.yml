@@ -1,0 +1,99 @@
+name: janet
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-janet}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-janet}
+      POSTGRES_DB: ${POSTGRES_DB:-janet}
+    volumes:
+      - pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-janet} -d ${POSTGRES_DB:-janet}']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  minio:
+    image: minio/minio:latest
+    # 默认不启动：只有 `docker compose --profile s3 up` 才会拉起 MinIO
+    profiles: ['s3']
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-janet}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-janet-minio}
+    ports:
+      - '${S3_PORT:-9000}:9000'
+      - '${S3_CONSOLE_PORT:-9001}:9001'
+    volumes:
+      - minio:/data
+
+  minio-init:
+    image: minio/mc:latest
+    profiles: ['s3']
+    depends_on:
+      - minio
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        until mc alias set local http://minio:9000 "$${S3_ACCESS_KEY}" "$${S3_SECRET_KEY}"; do
+          echo "waiting for minio..."; sleep 2;
+        done
+        mc mb -p "local/$${S3_BUCKET}" || true
+        echo "bucket ready: $${S3_BUCKET}"
+    environment:
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-janet}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-janet-minio}
+      S3_BUCKET: ${S3_BUCKET:-janet-media}
+
+  web:
+    build:
+      context: ../apps/web
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: '3000'
+      HOSTNAME: 0.0.0.0
+      TZ: ${TZ:-Asia/Shanghai}
+      DATABASE_URL: postgres://${POSTGRES_USER:-janet}:${POSTGRES_PASSWORD:-janet}@db:5432/${POSTGRES_DB:-janet}
+      LIBRARY_ROOT: /library
+      DATA_DIR: /data
+      FFMPEG_PATH: /usr/bin/ffmpeg
+      FFPROBE_PATH: /usr/bin/ffprobe
+      # 默认零外部依赖：本地磁盘对象存储 + 进程内转码队列。
+      # 需要 MinIO / 外部 Duty 时显式改这两个值并启用 s3 profile。
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
+      QUEUE_DRIVER: ${QUEUE_DRIVER:-inline}
+      STORAGE_SIGNING_SECRET: ${STORAGE_SIGNING_SECRET:-}
+      S3_BUCKET: ${S3_BUCKET:-janet-media}
+      S3_ENDPOINT: http://minio:9000
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://localhost:9000}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-janet}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-janet-minio}
+      AUTH_MODE: ${AUTH_MODE:-local}
+      LOCAL_USER_ID: ${LOCAL_USER_ID:-local}
+      ADMIN_USER_ID: ${ADMIN_USER_ID:-local}
+    ports:
+      - '${WEB_PORT:-3000}:3000'
+    volumes:
+      - ../library:/library
+      - data:/data
+    depends_on:
+      db:
+        condition: service_healthy
+      # s3 profile 未启用时 minio-init 不存在；required:false 让默认 `up` 只有 db + web
+      minio-init:
+        condition: service_completed_successfully
+        required: false
+
+volumes:
+  pg:
+  minio:
+  data:

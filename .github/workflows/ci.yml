@@ -1,0 +1,35 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: 泄漏扫描
+        run: node scripts/scan-leaks.mjs
+
+      - name: 安装依赖
+        working-directory: apps/web
+        run: npm ci
+
+      - name: 类型检查
+        working-directory: apps/web
+        run: npx tsc --noEmit
+
+      - name: 构建
+        working-directory: apps/web
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'

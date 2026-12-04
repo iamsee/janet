@@ -1,0 +1,43 @@
+# --- 依赖与构建产物 ---
+node_modules
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+public/sw.js
+public/pdf.worker.min.mjs
+public/cmaps/
+public/standard_fonts/
+
+# --- 环境与密钥（绝不入库） ---
+.env
+.env.*
+!.env.example
+*.pem
+*.keystore
+*.jks
+keystore.properties
+cookies.txt
+
+# --- 运行时数据 ---
+/data/
+library/**/*
+!library/**/.gitkeep
+!library/README.md
+/core
+/core.*
+*.log
+
+# --- Android ---
+apps/mobile/android/.gradle/
+apps/mobile/android/build/
+apps/mobile/android/app/build/
+apps/mobile/android/local.properties
+apps/mobile/www/offline-app/assets/*.map
+
+# --- 编辑器 / 系统 ---
+.DS_Store
+.idea/
+.vscode/
+*.swp

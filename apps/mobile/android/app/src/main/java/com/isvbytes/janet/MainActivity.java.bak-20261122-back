@@ -1,0 +1,61 @@
+package com.isvbytes.polly;
+
+import android.Manifest;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.os.Bundle;
+
+import androidx.appcompat.app.AlertDialog;
+
+import com.getcapacitor.BridgeActivity;
+
+import org.json.JSONObject;
+
+public class MainActivity extends BridgeActivity {
+    public MainActivity() {
+        registerPlugin(PollyOfflinePlugin.class);
+        registerPlugin(PollyUpdatePlugin.class);
+    }
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1001);
+        }
+        // 启动后延迟自动检查新版本，避免与首屏加载抢资源
+        findViewById(android.R.id.content).postDelayed(this::autoCheckUpdate, 4000);
+    }
+
+    private void autoCheckUpdate() {
+        // 网络检查必须放后台线程，弹窗回 UI 线程
+        new Thread(() -> {
+            try {
+                final JSONObject manifest = UpdateChecker.fetchManifest();
+                if (!UpdateChecker.isNewer(manifest, this)) return;
+                runOnUiThread(() -> {
+                    try {
+                        new AlertDialog.Builder(this)
+                                .setTitle("发现新版本")
+                                .setMessage(UpdateChecker.buildSummary(this, manifest))
+                                .setPositiveButton("立即更新", (d, w) -> {
+                                    Intent i = new Intent(this, UpdateService.class);
+                                    i.putExtra(UpdateService.EXTRA_URL, manifest.optString("downloadUrl", ""));
+                                    try {
+                                        startForegroundService(i);
+                                    } catch (Exception ignored) {
+                                    }
+                                })
+                                .setNegativeButton("稍后", null)
+                                .show();
+                    } catch (Exception ignored) {
+                    }
+                });
+            } catch (Exception ignored) {
+                // 无网或清单不可达时静默跳过
+            }
+        }).start();
+    }
+}

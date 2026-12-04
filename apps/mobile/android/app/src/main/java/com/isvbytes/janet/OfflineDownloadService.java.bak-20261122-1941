@@ -1,0 +1,351 @@
+package com.isvbytes.polly;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Build;
+import android.os.IBinder;
+import android.os.PowerManager;
+
+import androidx.core.app.NotificationCompat;
+
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.InputStream;
+import java.io.RandomAccessFile;
+import java.net.HttpURLConnection;
+import java.net.URLEncoder;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
+
+public class OfflineDownloadService extends Service {
+    private static final String CHANNEL_ID = "polly_offline_download";
+    private static final Map<String, Boolean> CANCEL_FLAGS = new ConcurrentHashMap<>();
+    /** 公网单流带宽有限（~1.5Mbps），分片并发把吞吐拉起来 */
+    private static final int CHUNKS = 6;
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        createChannel();
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent == null) return START_NOT_STICKY;
+        String mediaId = intent.getStringExtra(OfflineConfig.EXTRA_MEDIA_ID);
+        if (mediaId == null) return START_NOT_STICKY;
+
+        if (OfflineConfig.ACTION_CANCEL.equals(intent.getStringExtra(OfflineConfig.EXTRA_ACTION))) {
+            CANCEL_FLAGS.put(mediaId, true);
+            JSONObject ch = new JSONObject();
+            put(ch, "status", "cancelled");
+            put(ch, "progress", 0);
+            OfflineStore.update(this, mediaId, ch);
+            broadcast(mediaId, "cancelled", 0);
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+
+        CANCEL_FLAGS.put(mediaId, false);
+        int notificationId = Math.abs(mediaId.hashCode()) % 100000 + 1000;
+        String title = intent.getStringExtra(OfflineConfig.EXTRA_TITLE);
+        if (title == null || title.isEmpty()) title = "下载离线资源";
+        startForeground(notificationId, buildNotification(title, 0, null));
+
+        final String finalTitle = title;
+        final int sid = startId;
+        final int nid = notificationId;
+        new Thread(() -> doDownload(intent, mediaId, finalTitle, sid, nid)).start();
+        return START_NOT_STICKY;
+    }
+
+    private void doDownload(Intent intent, String id, String title, int startId, int notificationId) {
+        PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+        PowerManager.WakeLock wakeLock = pm == null ? null
+                : pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "polly:offline-download");
+        if (wakeLock != null) wakeLock.acquire(4 * 60 * 60 * 1000L);
+
+        try {
+            String series = intent.getStringExtra(OfflineConfig.EXTRA_SERIES);
+            long sizeHint = intent.getLongExtra(OfflineConfig.EXTRA_SIZE, 0);
+            boolean hasSubHint = intent.getBooleanExtra(OfflineConfig.EXTRA_HAS_SUB, false);
+
+            if (series == null || sizeHint <= 0) {
+                try {
+                    String metaJson = OfflineHttp.get(OfflineConfig.BASE_URL + "/api/media/" + encode(id));
+                    JSONObject item = new JSONObject(metaJson).optJSONObject("item");
+                    if (item != null) {
+                        if (series == null) series = item.optString("series", "");
+                        if (sizeHint <= 0) sizeHint = item.optLong("sizeBytes", 0);
+                        if (!hasSubHint) hasSubHint = item.optBoolean("hasSubtitle", false);
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+
+            JSONObject base = new JSONObject();
+            put(base, "id", id);
+            put(base, "title", title);
+            put(base, "series", series == null ? "" : series);
+            put(base, "sizeBytes", sizeHint);
+            put(base, "status", "downloading");
+            put(base, "progress", 0);
+            put(base, "hasSubtitle", hasSubHint);
+            put(base, "updatedAt", System.currentTimeMillis());
+            OfflineStore.upsert(this, base);
+
+            File subFile = OfflineStore.subtitleFile(this, id);
+            boolean subOk = false;
+            try {
+                String subJson = OfflineHttp.get(
+                        OfflineConfig.BASE_URL + "/api/media/" + encode(id) + "/subtitles");
+                JSONObject parsed = new JSONObject(subJson);
+                if (parsed.optJSONArray("cues") != null) {
+                    OfflineStore.writeFile(subFile, subJson);
+                    subOk = true;
+                }
+            } catch (Exception ignored) {
+            }
+
+            File partial = OfflineStore.partialFile(this, id);
+            String videoUrl = OfflineConfig.BASE_URL + "/api/media/" + encode(id) + "/stream";
+
+            final AtomicLong bytesDone = new AtomicLong();
+            downloadVideo(videoUrl, partial, id,
+                new OfflineHttp.ProgressListener() {
+                    @Override
+                    public void onProgress(long d, long t, boolean fin) {
+                        double pct = t > 0 ? Math.min(99.99, d * 100.0 / t) : 0;
+                        if (fin) pct = 100;
+                        JSONObject ch = new JSONObject();
+                        put(ch, "status", fin ? "processing" : "downloading");
+                        put(ch, "progress", pct);
+                        put(ch, "downloadedBytes", d);
+                        put(ch, "totalBytes", t);
+                        put(ch, "updatedAt", System.currentTimeMillis());
+                        OfflineStore.update(getApplicationContext(), id, ch);
+                        broadcast(id, fin ? "processing" : "downloading", (int) pct);
+                        String mb = d >= 1048576
+                                ? String.format(java.util.Locale.US, "%.1f", d / 1048576.0) + "MB"
+                                : (d / 1024 + "KB");
+                        startForeground(notificationId, buildNotification(title, (int) Math.floor(pct),
+                                pct < 1 ? "已下载 " + mb : null));
+                    }
+                    @Override
+                    public boolean isCancelled() {
+                        return Boolean.TRUE.equals(CANCEL_FLAGS.get(id));
+                    }
+                });
+
+            if (Boolean.TRUE.equals(CANCEL_FLAGS.get(id))) throw new InterruptedException("cancelled");
+
+            File finalVideo = OfflineStore.videoFile(this, id);
+            if (finalVideo.exists()) finalVideo.delete();
+            if (!partial.renameTo(finalVideo)) throw new IllegalStateException("无法写入本地视频文件");
+
+            JSONObject done = new JSONObject();
+            put(done, "status", "done");
+            put(done, "progress", 100);
+            put(done, "hasSubtitle", subOk);
+            put(done, "downloadedBytes", finalVideo.length());
+            put(done, "totalBytes", finalVideo.length());
+            put(done, "updatedAt", System.currentTimeMillis());
+            OfflineStore.update(this, id, done);
+            broadcast(id, "done", 100);
+        } catch (InterruptedException e) {
+            JSONObject ch = new JSONObject();
+            put(ch, "status", "cancelled");
+            put(ch, "updatedAt", System.currentTimeMillis());
+            OfflineStore.update(this, id, ch);
+            broadcast(id, "cancelled", 0);
+        } catch (Exception e) {
+            JSONObject ch = new JSONObject();
+            put(ch, "status", "error");
+            put(ch, "error", e.getMessage() == null ? "下载失败" : e.getMessage());
+            put(ch, "updatedAt", System.currentTimeMillis());
+            OfflineStore.update(this, id, ch);
+            broadcast(id, "error", 0);
+        } finally {
+            CANCEL_FLAGS.remove(id);
+            if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
+            stopForeground(STOP_FOREGROUND_REMOVE);
+            stopSelf(startId);
+        }
+    }
+
+    /** 分片并发下载；无法确定大小或不支持 Range 时回退单流。返回总字节数。 */
+    private long downloadVideo(String url, File target, String id,
+                               OfflineHttp.ProgressListener listener) throws Exception {
+        long total = 0;
+        boolean rangeable = false;
+        try {
+            HttpURLConnection head = OfflineHttp.open(url);
+            try {
+                head.setRequestMethod("HEAD");
+                int code = head.getResponseCode();
+                if (code >= 200 && code < 300) {
+                    total = head.getContentLengthLong();
+                    String ar = head.getHeaderField("Accept-Ranges");
+                    rangeable = total > 0 && "bytes".equalsIgnoreCase(ar);
+                }
+            } finally {
+                head.disconnect();
+            }
+        } catch (Exception ignored) {
+        }
+
+        if (target.exists()) target.delete();
+        File parent = target.getParentFile();
+        if (parent != null && !parent.exists()) parent.mkdirs();
+
+        AtomicBoolean cancelled = new AtomicBoolean(false);
+        final long totalFinal = total;
+        if (!rangeable || total <= 0) {
+            OfflineHttp.downloadToFile(url, target, new OfflineHttp.ProgressListener() {
+                @Override
+                public void onProgress(long downloaded, long t, boolean done) {
+                    if (isCancelled()) cancelled.set(true);
+                    listener.onProgress(downloaded, t, done);
+                }
+                @Override
+                public boolean isCancelled() {
+                    return Boolean.TRUE.equals(CANCEL_FLAGS.get(id)) || cancelled.get();
+                }
+            });
+            return target.length();
+        }
+
+        long chunkSize = total / CHUNKS;
+        AtomicLong done = new AtomicLong();
+        long startedAt = System.currentTimeMillis();
+        AtomicLong lastReport = new AtomicLong(0);
+        Thread[] workers = new Thread[CHUNKS];
+        final Throwable[] failure = new Throwable[1];
+
+        for (int i = 0; i < CHUNKS; i++) {
+            final int idx = i;
+            final long start = (long) i * chunkSize;
+            final long end = (i == CHUNKS - 1) ? (total - 1) : (start + chunkSize - 1);
+            workers[i] = new Thread(() -> {
+                // 公网 frp 隧道对大响应体有间歇 stall，分片内自动重试提升健壮性
+                long pos = start;
+                for (int attempt = 0; attempt < 4; attempt++) {
+                    try {
+                        if (attempt > 0) Thread.sleep(1500L * attempt);
+                        HttpURLConnection conn = OfflineHttp.open(url);
+                        try {
+                            conn.setRequestProperty("Range", "bytes=" + pos + "-" + end);
+                            int code = conn.getResponseCode();
+                            if (code != HttpURLConnection.HTTP_PARTIAL) {
+                                throw new IllegalStateException("分片 " + idx + " HTTP " + code);
+                            }
+                            try (InputStream in = conn.getInputStream();
+                                 RandomAccessFile raf = new RandomAccessFile(target, "rw")) {
+                                raf.seek(pos);
+                                byte[] buf = new byte[64 * 1024];
+                                int n;
+                                while ((n = in.read(buf)) != -1) {
+                                    if (Boolean.TRUE.equals(CANCEL_FLAGS.get(id))) {
+                                        throw new InterruptedException("cancelled");
+                                    }
+                                    raf.write(buf, 0, n);
+                                    pos += n;
+                                    long d = done.addAndGet(n);
+                                    long now = System.currentTimeMillis();
+                                    if (now - lastReport.get() > 400) {
+                                        lastReport.set(now);
+                                        listener.onProgress(d, totalFinal, false);
+                                    }
+                                }
+                            }
+                        } finally {
+                            conn.disconnect();
+                        }
+                        if (pos != end + 1) {
+                            throw new IllegalStateException("分片 " + idx + " 长度不完整");
+                        }
+                        return; // 本分片完成
+                    } catch (InterruptedException t) {
+                        synchronized (failure) {
+                            if (failure[0] == null) failure[0] = t;
+                        }
+                        cancelled.set(true);
+                        return;
+                    } catch (Throwable t) {
+                        if (attempt == 3) {
+                            synchronized (failure) {
+                                if (failure[0] == null) failure[0] = t;
+                            }
+                            cancelled.set(true);
+                            return;
+                        }
+                        // 重试：pos 回退到未完成位置（已写盘的字节保留，重新从 pos 请求 Range）
+                    }
+                }
+            });
+            workers[i].start();
+        }
+
+        for (Thread w : workers) w.join();
+        listener.onProgress(done.get(), totalFinal, true);
+        if (failure[0] != null) {
+            if (failure[0] instanceof InterruptedException) throw new InterruptedException("cancelled");
+            throw new IllegalStateException(failure[0].getMessage() == null ? "下载失败" : failure[0].getMessage(), failure[0]);
+        }
+        if (target.length() != total) throw new IllegalStateException("下载不完整");
+        return total;
+    }
+
+    private void createChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null && nm.getNotificationChannel(CHANNEL_ID) == null) {
+                NotificationChannel ch = new NotificationChannel(
+                        CHANNEL_ID, "Polly 离线下载", NotificationManager.IMPORTANCE_LOW);
+                ch.setDescription("下载视频与字幕到本地");
+                nm.createNotificationChannel(ch);
+            }
+        }
+    }
+
+    private Notification buildNotification(String title, int percent, String extraText) {
+        String text = title + "  " + percent + "%";
+        if (extraText != null) text = title + "  " + extraText;
+        return new NotificationCompat.Builder(this, CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.stat_sys_download)
+                .setContentTitle("Polly 离线下载")
+                .setContentText(text)
+                .setOngoing(percent < 100)
+                .setOnlyAlertOnce(true)
+                .setProgress(100, Math.min(100, percent), false)
+                .build();
+    }
+
+    private void broadcast(String id, String status, int progress) {
+        Intent i = new Intent(OfflineConfig.ACTION_PROGRESS).setPackage(getPackageName());
+        i.putExtra(OfflineConfig.EXTRA_MEDIA_ID, id);
+        i.putExtra("status", status);
+        i.putExtra("progress", progress);
+        sendBroadcast(i);
+    }
+
+    private static void put(JSONObject o, String key, Object value) {
+        try { o.put(key, value); } catch (Exception ignored) {}
+    }
+
+    private static String encode(String s) {
+        try { return URLEncoder.encode(s, "UTF-8"); } catch (Exception e) { return s; }
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+}

@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Janet</string>
+    <string name="title_activity_main">Janet</string>
+    <string name="package_name">com.isvbytes.janet</string>
+    <string name="custom_url_scheme">com.isvbytes.janet</string>
+    <string name="back_to_exit_hint">再按一次退出应用</string>
+</resources>
