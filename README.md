@@ -14,11 +14,11 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org)
 [![Capacitor](https://img.shields.io/badge/Capacitor-8-119EFF?style=flat-square&logo=capacitor&logoColor=white)](https://capacitorjs.com)
 
-[![Janet 98 秒演示](docs/assets/poster.png)](https://static.isvbytes.com/2026-12-06/janet-promo-v3/promo.mp4)
+[![Janet 98 秒演示](docs/assets/poster.png)](https://iamsee.github.io/janet/)
 
 ![Janet 界面演示](docs/assets/hero.gif)
 
-<sub>98 秒演示片：[MP4](https://static.isvbytes.com/2026-12-06/janet-promo-v3/promo.mp4) · 分镜与脱敏自检见 [docs/assets/shotlist.md](docs/assets/shotlist.md)</sub>
+<sub>98 秒演示片：[MP4](https://iamsee.github.io/janet/promo.mp4) · 分镜与脱敏自检见 [docs/assets/shotlist.md](docs/assets/shotlist.md)</sub>
 
 在线演示（GitHub Pages，含成片与真实截图）：**https://iamsee.github.io/janet/**
 
