@@ -37,3 +37,7 @@
 ## 宣传片
 
 `docs/assets/` 下的截图与 `hero.gif` 来自本项目真实界面；背景音乐与音效若使用第三方素材，来源与许可记录在 `docs/assets/shotlist.md`。
+
+## 示例课程
+
+`library/10-video/single/janet-demo-lesson.mp4`：文本为本项目自写，语音由本地 edge-tts 合成，未使用任何第三方音频或影像素材。字幕为本项目自译。

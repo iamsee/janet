@@ -20,6 +20,8 @@
 
 <sub>98 秒演示片：[MP4](https://static.isvbytes.com/2026-12-06/janet-promo-v3/promo.mp4) · 分镜与脱敏自检见 [docs/assets/shotlist.md](docs/assets/shotlist.md)</sub>
 
+在线演示（GitHub Pages，含成片与真实截图）：**https://iamsee.github.io/janet/**
+
 ## 它做什么
 
 普通播放器让你「看完」，Janet 让你「看懂并记住」：
@@ -80,7 +82,7 @@ docker compose -f deploy/docker-compose.yml up -d --build
 docker compose -f deploy/docker-compose.yml --profile s3 up -d --build
 ```
 
-1. 把视频和字幕放进 `library/10-video/`（命名规则见 [docs/IMPORT.md](docs/IMPORT.md)）。
+1. 把视频和字幕放进 `library/10-video/`（命名规则见 [docs/IMPORT.md](docs/IMPORT.md)）。仓库自带一段 30 秒示例课程 `library/10-video/single/janet-demo-lesson.mp4`（中英双语 `.srt`），clone 后可直接扫。
 2. 页面右上「资源空间」→「扫描入库」。
 3. 回到首页，点开即可播放。
 

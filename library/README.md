@@ -14,6 +14,9 @@ library/
 └─ .janet/          系统目录，不要手工放东西
 ```
 
+仓库自带一段 30 秒示例课程 `10-video/single/janet-demo-lesson.mp4`（含中英双语 `.srt`），
+扫描后即可体验逐句播放；它由项目自写文本 + 本地 TTS 生成，不含第三方素材。
+
 规则细节见 [../docs/IMPORT.md](../docs/IMPORT.md)。
 
 这个目录里的内容不会被提交进 git（见 `.gitignore`），请自行备份。

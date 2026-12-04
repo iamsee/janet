@@ -25,6 +25,10 @@ cookies.txt
 library/**/*
 !library/**/.gitkeep
 !library/README.md
+
+# 仓库自带的示例课程（让 clone 后即可扫描试用）
+!library/10-video/single/janet-demo-lesson.mp4
+!library/10-video/single/janet-demo-lesson.srt
 /core
 /core.*
 *.log
@@ -41,3 +45,8 @@ apps/mobile/www/offline-app/assets/*.map
 .idea/
 .vscode/
 *.swp
+
+# 示例课程：目录必须先放行，文件才可能被重新包含
+!library/**/
+!library/10-video/single/janet-demo-lesson.mp4
+!library/10-video/single/janet-demo-lesson.srt
