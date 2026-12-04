@@ -47,6 +47,7 @@ export function installDemoBridge(): void {
   // 真机里插件已存在，别覆盖
   if (w.Capacitor?.Plugins?.JanetOffline) return;
 
+  (window as unknown as Record<string, unknown>).__JANET_DEMO__ = true;
   let cache: DemoRaw[] | null = null;
   const plugin = {
     listOffline: async () => {
@@ -63,6 +64,14 @@ export function installDemoBridge(): void {
     saveProgress: async () => undefined,
     addListener: () => ({ remove: () => undefined }),
   };
+
+  // 预取演示词典（点词卡用）
+  void fetch(new URL('demo/dict.json', baseUrl()).href)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => {
+      if (d) (window as unknown as Record<string, unknown>).__JANET_DEMO_DICT__ = d;
+    })
+    .catch(() => undefined);
 
   w.Capacitor = {
     // 让播放器走「已下载本地文件」分支（getVideoPath + convertFileSrc）

@@ -392,6 +392,11 @@ export function WordDictPopup({
     >
       {/* Faithful APK pop_translation deep forest green card (#064420) */}
       <div className="overflow-hidden rounded-xl border border-ok/30 bg-panel text-ink shadow-2xl shadow-black/70 ring-1 ring-line">
+        {((entry as { demo?: boolean } | null)?.demo || (window as unknown as { __JANET_DEMO__?: boolean }).__JANET_DEMO__) ? (
+          <div className="border-b border-line-strong bg-ok/10 px-3.5 py-1.5 text-[11px] leading-4 text-ok/90">
+            演示数据：只收录本片词汇的简释。完整词典、例句、发音与 AI 词根需自部署。
+          </div>
+        ) : null}
         {/* Top Row: Exam Tags + Close */}
         <div className="flex items-start justify-between gap-2 border-b border-line-strong px-3.5 py-2">
           <div className="flex flex-wrap items-center gap-1.5">

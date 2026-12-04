@@ -154,7 +154,16 @@ export function installFetchShim(): void {
       return json({ items: [], words: [], total: 0 });
     }
     if (path === '/api/dict/analyze') return json({ words: [], offline: true });
-    if (path === '/api/dict/lookup') return json({ entry: null, offline: true });
+    if (path === '/api/dict/lookup') {
+      const word = (url.searchParams.get('word') || '').toLowerCase();
+      const dict = (window as unknown as { __JANET_DEMO_DICT__?: Record<string, unknown> })
+        .__JANET_DEMO_DICT__;
+      const hit =
+        dict?.[word] ||
+        (word.endsWith('s') ? dict?.[word.slice(0, -1)] : undefined) ||
+        (word.endsWith('es') ? dict?.[word.slice(0, -2)] : undefined);
+      return json(hit ? { entry: { ...(hit as object), demo: true } } : { entry: null, demo: true });
+    }
     if (path === '/api/preferences') return method === 'GET' ? json({ preferences: {} }) : ok();
     if (path === '/api/auth/me') {
       return json({
