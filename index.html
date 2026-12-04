@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Janet · 自托管的英语精读工具</title>
+<meta name="description" content="把视频和文档变成能逐句跟读、点词即查、可以复习的学习材料。Next.js + PostgreSQL + Capacitor，docker compose 一条命令跑起来。" />
+<style>
+  :root {
+    --bg: #0f0e0d;
+    --surface: #171514;
+    --surface-2: #1d1a18;
+    --ink: #f3efe8;
+    --ink-2: #b9b1a6;
+    --ink-3: #827a70;
+    --line: #2a2624;
+    --accent: #c8553d;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 16px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  header { padding: 28px 0; border-bottom: 1px solid var(--line); }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .brand { font-family: Georgia, "Songti SC", serif; font-size: 22px; letter-spacing: .01em; }
+  .brand span { color: var(--accent); }
+  nav { display: flex; gap: 20px; font-size: 14px; color: var(--ink-2); }
+  nav a:hover { color: var(--ink); }
+  .hero { padding: 72px 0 40px; }
+  h1 {
+    font-family: Georgia, "Songti SC", serif;
+    font-weight: 500; font-size: clamp(36px, 6vw, 60px); line-height: 1.15;
+    margin: 0 0 16px; letter-spacing: -0.01em;
+  }
+  .lede { color: var(--ink-2); font-size: 18px; max-width: 640px; margin: 0 0 28px; }
+  .rule { width: 72px; height: 3px; background: var(--accent); margin: 0 0 28px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 40px; }
+  .btn {
+    display: inline-flex; align-items: center; height: 44px; padding: 0 18px;
+    border-radius: 8px; font-size: 15px; border: 1px solid var(--line); color: var(--ink);
+  }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn:hover { border-color: var(--ink-3); }
+  .player { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
+  video { display: block; width: 100%; height: auto; background: #000; }
+  .meta { color: var(--ink-3); font-size: 13px; padding: 12px 16px; border-top: 1px solid var(--line); }
+  section { padding: 56px 0; border-top: 1px solid var(--line); }
+  h2 { font-family: Georgia, "Songti SC", serif; font-weight: 500; font-size: 26px; margin: 0 0 8px; }
+  .sub { color: var(--ink-3); margin: 0 0 28px; font-size: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .card h3 { font-size: 15px; font-weight: 500; margin: 0 0 6px; }
+  .card p { margin: 0; color: var(--ink-2); font-size: 14px; }
+  .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+  .shots img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; display: block; }
+  pre {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px 18px; overflow-x: auto; font: 400 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--ink-2);
+  }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .steps { counter-reset: s; display: grid; gap: 12px; }
+  .step { display: grid; grid-template-columns: 28px 1fr; gap: 12px; align-items: start; }
+  .step::before {
+    counter-increment: s; content: counter(s);
+    display: grid; place-items: center; width: 24px; height: 24px;
+    border: 1px solid var(--line); border-radius: 6px; color: var(--ink-3); font-size: 12px;
+  }
+  footer { padding: 40px 0 64px; color: var(--ink-3); font-size: 13px; border-top: 1px solid var(--line); }
+  footer a { color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; }
+  @media (max-width: 640px) {
+    nav { display: none; }
+    .hero { padding-top: 44px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand">Janet<span>.</span></div>
+    <nav>
+      <a href="#features">功能</a>
+      <a href="#screens">截图</a>
+      <a href="#start">快速开始</a>
+      <a href="https://github.com/iamsee/janet">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <h1>一句一句，<br />把英语看懂</h1>
+    <div class="rule"></div>
+    <p class="lede">
+      自托管的英语精读工具：把视频和文档变成能逐句跟读、点词即查、可以复习的学习材料。
+      网页与 Android 共用一套界面，默认零外部依赖。
+    </p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/iamsee/janet">查看源码</a>
+      <a class="btn" href="https://github.com/iamsee/janet/releases/tag/v0.1.0">v0.1.0</a>
+      <a class="btn" href="https://github.com/iamsee/janet/blob/main/docs/PROVIDERS.md">模型配置</a>
+    </div>
+    <div class="player">
+      <video controls preload="metadata" poster="./poster.png">
+        <source src="./promo.mp4" type="video/mp4" />
+      </video>
+      <div class="meta">98 秒演示 · 逐句精读 / 跟读模式 / 遮挡板 / 生词本 / 句式库 / 文档精读</div>
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <h2>它解决什么问题</h2>
+      <p class="sub">普通播放器让你「看完」，Janet 让你「看懂并记住」。</p>
+      <div class="grid">
+        <div class="card"><h3>逐句精读</h3><p>字幕按句高亮，点任意一句回跳；AB 复读、遮挡板、0.5–2x 倍速、长按 2x。</p></div>
+        <div class="card"><h3>点词即查</h3><p>释义、音标、例句直接出现，一键进生词本；可展开词根词缀与语境例句。</p></div>
+        <div class="card"><h3>跟读模式</h3><p>整屏遮罩、只读字幕、逐句朗读与重复，专为影子跟读设计。</p></div>
+        <div class="card"><h3>双语字幕</h3><p>读同名 SRT / VTT / ASS；只有英文时可用 LLM 补中文，无字幕可用 ASR 生成。</p></div>
+        <div class="card"><h3>可复核的难度</h3><p>每部片子算出「去重词数 / 占目标词表比例」，不给无法验证的提分承诺。</p></div>
+        <div class="card"><h3>文档精读</h3><p>PDF / Office / EPUB / TXT，词级高亮，扫描件走 OCR。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="screens">
+    <div class="wrap">
+      <h2>真实界面</h2>
+      <p class="sub">全部来自实际运行的应用，不是设计稿。</p>
+      <div class="shots">
+        <img src="./screens/01-library.png" alt="媒体库" loading="lazy" />
+        <img src="./screens/02-player-word.png" alt="播放页点词" loading="lazy" />
+        <img src="./screens/03-wordbook.png" alt="生词本" loading="lazy" />
+        <img src="./screens/04-patterns.png" alt="句式库" loading="lazy" />
+        <img src="./screens/05-doc-reader.png" alt="文档精读" loading="lazy" />
+        <img src="./hero.gif" alt="界面动图" loading="lazy" />
+      </div>
+    </div>
+  </section>
+
+  <section id="start">
+    <div class="wrap">
+      <h2>60 秒跑起来</h2>
+      <p class="sub">只需要 Docker。默认单用户、本地磁盘存储、进程内转码，不需要 MinIO 或外部任务平台。</p>
+      <div class="steps">
+        <div class="step"><div><pre><code>git clone https://github.com/iamsee/janet.git
+cd janet
+cp deploy/.env.example deploy/.env
+docker compose -f deploy/docker-compose.yml up -d --build</code></pre></div></div>
+        <div class="step"><div>打开 <code>http://localhost:3000</code>，把视频和同名字幕放进 <code>library/10-video/</code>。</div></div>
+        <div class="step"><div>页面右上「资源空间 → 扫描入库」，回到首页点开即可播放。</div></div>
+        <div class="step"><div>仓库自带一段 30 秒示例课程（中英双语字幕），clone 后直接可用。</div></div>
+      </div>
+      <p class="sub" style="margin-top:24px">
+        AI 释义与字幕翻译不内置密钥：可选 Groq 免费额度、硅基流动 + DeepInfra、或完全本地的 Ollama + faster-whisper，
+        详见 <a href="https://github.com/iamsee/janet/blob/main/docs/PROVIDERS.md" style="color:var(--ink);text-decoration:underline;text-underline-offset:3px">docs/PROVIDERS.md</a>。
+      </p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    Janet · MIT License ·
+    <a href="https://github.com/iamsee/janet">GitHub</a> ·
+    <a href="https://github.com/iamsee/janet/blob/main/docs/ARCHITECTURE.md">架构</a> ·
+    <a href="https://github.com/iamsee/janet/blob/main/docs/SELF-HOST.md">自托管</a>
+  </div>
+</footer>
+</body>
+</html>
