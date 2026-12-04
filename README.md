@@ -1,5 +1,7 @@
 # Janet
 
+**[在线演示](https://iamsee.github.io/janet/demo/)** · **[98 秒宣传片](https://iamsee.github.io/janet/)** · **[自托管](docs/SELF-HOST.md)** · **[模型配置](docs/PROVIDERS.md)**
+
 一个可自托管的英语精读工具：把视频和文档变成能逐句跟读、点词即查、可以复习的学习材料。
 
 > 当前状态：`v0.1.0` 开源骨架。播放、字幕、词汇、句式、文档阅读可用；存储、队列、认证默认零外部依赖。
