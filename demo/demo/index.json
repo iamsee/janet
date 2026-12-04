@@ -1,16 +1,16 @@
 [
  {
-  "id": "demo-lesson",
-  "title": "A Short Lesson on Reading",
-  "series": "示例课程",
-  "sizeBytes": 364251,
+  "id": "ed-scene",
+  "title": "Elephants Dream · 第 7 分钟",
+  "series": "开放电影（CC-BY）",
+  "sizeBytes": 19054676,
   "status": "done",
-  "progress": 0.15,
+  "progress": 0.12,
   "hasSubtitle": true,
   "positionMs": 0,
   "subtitleOffsetMs": 0,
   "speed": 1,
-  "updatedAt": 1796405380555,
-  "meta": "{\"durationSec\":30.1,\"filename\":\"demo-lesson.mp4\",\"ext\":\"mp4\",\"kind\":\"video\",\"seriesSlug\":\"demo\",\"episodeNumber\":1}"
+  "updatedAt": 1764800000000,
+  "meta": "{\"durationSec\": 90, \"filename\": \"ed-scene.mp4\", \"ext\": \"mp4\", \"kind\": \"video\", \"seriesSlug\": \"open-movie\", \"episodeNumber\": 1}"
  }
 ]

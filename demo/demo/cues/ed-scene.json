@@ -1,0 +1,238 @@
+{
+ "cues": [
+  {
+   "index": 0,
+   "startMs": 2102,
+   "endMs": 4934,
+   "primaryText": "NO!",
+   "secondaryText": "不！",
+   "isMarked": false,
+   "noteText": null
+  },
+  {
+   "index": 1,
+   "startMs": 5144,
+   "endMs": 8058,
+   "primaryText": "Any further questions, Emo?",
+   "secondaryText": "还有问题吗，Emo？",
+   "isMarked": false,
+   "noteText": null
+  },
+  {
+   "index": 2,
+   "startMs": 8976,
+   "endMs": 10090,
+   "primaryText": "No.",
+   "secondaryText": "没有。",
+   "isMarked": false,
+   "noteText": null
+  },
+  {
+   "index": 3,
+   "startMs": 14059,
+   "endMs": 15089,
+   "primaryText": "Emo?",
+   "secondaryText": "Emo？",
+   "isMarked": false,
+   "noteText": null
+  },
+  {
+   "index": 4,
+   "startMs": 16142,
+   "endMs": 18058,
+   "primaryText": "Emo, why...",
+   "secondaryText": "Emo，为什么……",
+   "isMarked": false,
+   "noteText": null
+  },
+  {
+   "index": 5,
+   "startMs": 18095,
+   "endMs": 19022,
+   "primaryText": "Emo...",
+   "secondaryText": "Emo……",
+   "isMarked": false,
+   "noteText": null
+  },
+  {
+   "index": 6,
+   "startMs": 19058,
+   "endMs": 23003,
+   "primaryText": "...why can't you see the beauty of this place?",
+   "secondaryText": "……你看不见这个地方的美吗？",
+   "isMarked": false,
+   "noteText": null
+  },
+  {
+   "index": 7,
+   "startMs": 23141,
+   "endMs": 25048,
+   "primaryText": "The way it works.",
+   "secondaryText": "它的运转方式。",
+   "isMarked": false,
+   "noteText": null
+  },
+  {
+   "index": 8,
+   "startMs": 25140,
+   "endMs": 28895,
+   "primaryText": "How perfect it is.",
+   "secondaryText": "多么完美。",
+   "isMarked": false,
+   "noteText": null
+  },
+  {
+   "index": 9,
+   "startMs": 28932,
+   "endMs": 31964,
+   "primaryText": "No, Proog, I don't see.",
+   "secondaryText": "不，Proog，我看不见。",
+   "isMarked": false,
+   "noteText": null
+  },
+  {
+   "index": 10,
+   "startMs": 32055,
+   "endMs": 34970,
+   "primaryText": "I don't see because there's nothing there.",
+   "secondaryText": "我看不见，因为那里什么都没有。",
+   "isMarked": false,
+   "noteText": null
+  },
+  {
+   "index": 11,
+   "startMs": 36055,
+   "endMs": 39965,
+   "primaryText": "And why should I trust my life to something that isn't there?",
+   "secondaryText": "我为什么要把命托付给不存在的东西？",
+   "isMarked": false,
+   "noteText": null
+  },
+  {
+   "index": 12,
+   "startMs": 40055,
+   "endMs": 41926,
+   "primaryText": "Well can you tell me that?",
+   "secondaryText": "你能告诉我吗？",
+   "isMarked": false,
+   "noteText": null
+  },
+  {
+   "index": 13,
+   "startMs": 42054,
+   "endMs": 43926,
+   "primaryText": "Answer me!",
+   "secondaryText": "回答我！",
+   "isMarked": false,
+   "noteText": null
+  },
+  {
+   "index": 14,
+   "startMs": 47970,
+   "endMs": 49000,
+   "primaryText": "Proog...",
+   "secondaryText": "Proog……",
+   "isMarked": false,
+   "noteText": null
+  },
+  {
+   "index": 15,
+   "startMs": 50053,
+   "endMs": 51985,
+   "primaryText": "...you're a sick man!",
+   "secondaryText": "……你是个病人！",
+   "isMarked": false,
+   "noteText": null
+  },
+  {
+   "index": 16,
+   "startMs": 52022,
+   "endMs": 53918,
+   "primaryText": "Stay away from me!",
+   "secondaryText": "离我远点！",
+   "isMarked": false,
+   "noteText": null
+  },
+  {
+   "index": 17,
+   "startMs": 57052,
+   "endMs": 59884,
+   "primaryText": "No! Emo! It's a trap!",
+   "secondaryText": "不！Emo！这是个陷阱！",
+   "isMarked": false,
+   "noteText": null
+  },
+  {
+   "index": 18,
+   "startMs": 60135,
+   "endMs": 61931,
+   "primaryText": "Hah, it's a trap.",
+   "secondaryText": "哈，是个陷阱。",
+   "isMarked": false,
+   "noteText": null
+  },
+  {
+   "index": 19,
+   "startMs": 61968,
+   "endMs": 66043,
+   "primaryText": "At the left side you can see the hanging gardens of Babylon!",
+   "secondaryText": "左边你可以看到巴比伦空中花园！",
+   "isMarked": false,
+   "noteText": null
+  },
+  {
+   "index": 20,
+   "startMs": 66967,
+   "endMs": 68957,
+   "primaryText": "How's that for a trap?",
+   "secondaryText": "这陷阱怎么样？",
+   "isMarked": false,
+   "noteText": null
+  },
+  {
+   "index": 21,
+   "startMs": 70050,
+   "endMs": 71922,
+   "primaryText": "No, Emo.",
+   "secondaryText": "不，Emo。",
+   "isMarked": false,
+   "noteText": null
+  },
+  {
+   "index": 22,
+   "startMs": 74008,
+   "endMs": 77088,
+   "primaryText": "At the right side you can see... ...well guess what...",
+   "secondaryText": "右边你可以看到……你猜怎么着……",
+   "isMarked": false,
+   "noteText": null
+  },
+  {
+   "index": 23,
+   "startMs": 77924,
+   "endMs": 79665,
+   "primaryText": "...the colossus of Rhodes!",
+   "secondaryText": "……罗德岛巨像！",
+   "isMarked": false,
+   "noteText": null
+  },
+  {
+   "index": 24,
+   "startMs": 80132,
+   "endMs": 81053,
+   "primaryText": "No!",
+   "secondaryText": "不！",
+   "isMarked": false,
+   "noteText": null
+  },
+  {
+   "index": 25,
+   "startMs": 81090,
+   "endMs": 86919,
+   "primaryText": "The colossus of Rhodes and it is here just for you Proog.",
+   "secondaryText": "罗德岛巨像，它就在这里，专为你而来，Proog。",
+   "isMarked": false,
+   "noteText": null
+  }
+ ]
+}
