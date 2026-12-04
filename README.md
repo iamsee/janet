@@ -22,6 +22,8 @@
 
 在线演示（GitHub Pages，含成片与真实截图）：**https://iamsee.github.io/janet/**
 
+可交互静态演示（无需后端）：**https://iamsee.github.io/janet/demo/** —— 逐句、点词、AB 复读、遮挡板、跟读（浏览器 TTS）、生词本都能点；上传/扫描/ASR/同步会提示去自部署。
+
 ## 它做什么
 
 普通播放器让你「看完」，Janet 让你「看懂并记住」：
