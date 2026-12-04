@@ -1,0 +1,16 @@
+[
+ {
+  "id": "demo-lesson",
+  "title": "A Short Lesson on Reading",
+  "series": "示例课程",
+  "sizeBytes": 364251,
+  "status": "done",
+  "progress": 0.15,
+  "hasSubtitle": true,
+  "positionMs": 0,
+  "subtitleOffsetMs": 0,
+  "speed": 1,
+  "updatedAt": 1796405380555,
+  "meta": "{\"durationSec\":30.1,\"filename\":\"demo-lesson.mp4\",\"ext\":\"mp4\",\"kind\":\"video\",\"seriesSlug\":\"demo\",\"episodeNumber\":1}"
+ }
+]
