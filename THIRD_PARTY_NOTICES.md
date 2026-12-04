@@ -41,3 +41,11 @@
 ## 示例课程
 
 `library/10-video/single/janet-demo-lesson.mp4`：文本为本项目自写，语音由本地 edge-tts 合成，未使用任何第三方音频或影像素材。字幕为本项目自译。
+
+## 演示片源（GitHub Pages）
+
+`https://iamsee.github.io/janet/demo/` 使用 Blender 开放电影《Elephants Dream》第 7 分钟片段：
+© Blender Foundation | www.elephantsdream.org，**CC-BY 3.0**，允许再分发与改编（需署名）。
+英文时间轴来自 Wikimedia Commons 的官方字幕，中文为本项目自译。
+
+仓库**不包含任何商业影视片段**。想用自有片源做本地演示，替换 `demo/media/<id>.mp4` 与 `demo/cues/<id>.json` 即可，不需要改代码。

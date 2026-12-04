@@ -9,6 +9,7 @@ import { DEFAULT_PREFERENCES, type PlayerPreferences, type SessionUser } from '@
 import type { SubtitleCue } from '@/lib/subtitle';
 import { readGuestPrefs } from '@/lib/guest-prefs';
 import { installFetchShim } from './fetch-shim';
+import { installDemoBridge, isDemo } from './demo-boot';
 import {
   episodesOf,
   listDone,
@@ -19,6 +20,7 @@ import {
 } from './offline-store';
 import { pathname, subscribe } from './router';
 
+installDemoBridge();
 installFetchShim();
 
 // 离线壳里不需要（也不允许）站点 Service Worker：它会先接管 asset/视频请求并在断网时直接失败。
@@ -65,22 +67,33 @@ function OfflineBanner() {
   return (
     <div className="flex items-center justify-between gap-3 border-b border-line bg-panel px-4 py-2 text-[13px] text-ink-2">
       <span className="flex items-center gap-2">
-        <span className="size-1.5 rounded-full bg-amber-400" />
-        离线模式 · 仅显示本机已下载内容
+        <span className={`size-1.5 rounded-full ${isDemo ? 'bg-accent' : 'bg-amber-400'}`} />
+        {isDemo ? '静态演示 · 真实组件与真实字幕，数据不离开浏览器' : '离线模式 · 仅显示本机已下载内容'}
       </span>
-      <button
-        type="button"
-        className="rounded-lg border border-line-strong px-2.5 py-1 text-ink-1 transition-colors duration-150 hover:bg-raised"
-        onClick={() => {
-          if (navigator.onLine === false) {
-            window.alert('当前没有网络，已下载的内容仍可继续学习');
-            return;
-          }
-          window.location.href = `/?appv=${encodeURIComponent(__APP_VERSION__)}&r=${Date.now()}`;
-        }}
-      >
-        回线上
-      </button>
+      {isDemo ? (
+        <a
+          className="rounded-lg border border-line-strong px-2.5 py-1 text-ink-1 transition-colors duration-150 hover:bg-raised"
+          href="https://github.com/iamsee/janet"
+          target="_blank"
+          rel="noreferrer"
+        >
+          查看源码
+        </a>
+      ) : (
+        <button
+          type="button"
+          className="rounded-lg border border-line-strong px-2.5 py-1 text-ink-1 transition-colors duration-150 hover:bg-raised"
+          onClick={() => {
+            if (navigator.onLine === false) {
+              window.alert('当前没有网络，已下载的内容仍可继续学习');
+              return;
+            }
+            window.location.href = `/?appv=${encodeURIComponent(__APP_VERSION__)}&r=${Date.now()}`;
+          }}
+        >
+          回线上
+        </button>
+      )}
     </div>
   );
 }
