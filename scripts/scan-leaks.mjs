@@ -21,6 +21,7 @@ const ALLOW = [
   /10\.0\.2\.2/g,
   /set<[a-z]/gi,
   // 公开 CDN 上的宣传片（发布后建议改成 GitHub Releases 链接）
+  /janet\.isvbytes\.com/g,
   /static\.isvbytes\.com\/2026-12-0[56]\/janet-promo(-v3)?\//g,
 ];
 

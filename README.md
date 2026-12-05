@@ -1,6 +1,6 @@
 # Janet
 
-**[在线演示](https://iamsee.github.io/janet/demo/)** · **[98 秒宣传片](https://iamsee.github.io/janet/)** · **[自托管](docs/SELF-HOST.md)** · **[模型配置](docs/PROVIDERS.md)**
+**[线上实例](https://janet.isvbytes.com/)** · **[功能演示](https://iamsee.github.io/janet/demo/)** · **[98 秒宣传片](https://iamsee.github.io/janet/)** · **[自托管](docs/SELF-HOST.md)** · **[模型配置](docs/PROVIDERS.md)**
 
 一个可自托管的英语精读工具：把视频和文档变成能逐句跟读、点词即查、可以复习的学习材料。
 
@@ -25,6 +25,14 @@
 在线演示（GitHub Pages，含成片与真实截图）：**https://iamsee.github.io/janet/**
 
 可交互静态演示（无需后端）：**https://iamsee.github.io/janet/demo/** —— 用**真站的 `JanetPlayer` / `MediaLibraryView` 组件**构建，不是另写一套 UI；片源为 CC-BY 开放电影《Elephants Dream》，字幕为其官方英文字幕 + 项目自译中文。上传/扫描/ASR/同步会提示去自部署。
+
+## 线上实例
+
+作者正在使用的一个实例：**<https://janet.isvbytes.com/>**
+
+- 登录后是真实的精读环境：逐句字幕、点词、生词本、句式库、文档精读都在跑
+- 内容来自作者自己的学习库，注册门槛与数据策略由实例维护者决定
+- 想用自己的视频和字幕，按下面 [60 秒快速开始](#60-秒快速开始) 自托管；也可以先看[功能演示](https://iamsee.github.io/janet/demo/)（无需登录）
 
 ## 它做什么
 
